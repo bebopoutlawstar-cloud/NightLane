@@ -423,6 +423,7 @@ $("callFilter").onclick=e=>{ e.stopPropagation(); oneNF.au=$("remoteAudio");
 function stopPeer(){ gFilterOff(oneNF); show($("callFilter"),false); paintCallFilter(); iAmOfferer=false; iceRetried=false; iceTries=0; clearTimeout(iceFixT); clearTimeout(giveUpT); giveUpT=null; unwatchCall(); if(pc){ pc.ontrack=pc.onicecandidate=pc.onconnectionstatechange=null; pc.close(); pc=null; } pendingIce=[]; $("remoteVideo").srcObject=null; $("remoteAudio").srcObject=null; $("callScreen").classList.remove("live"); }
 
 function endCall(){
+  ccEnd();   // 📝 stop captions, offer to save the transcript
   if(gc) leaveGroup();   // group call: say bye + close every link (and the line), so "end" below goes nowhere
   sendSignal("end");   // tell the other phone we hung up
   leaveCallLine();
@@ -481,6 +482,7 @@ async function declineCall(){
 $("callDecline").onclick=declineCall;
 
 function onCallSignal(s){
+  if(s&&(s.type==="cap"||s.type==="ccask"||s.type==="ccoff")){ ccSignal(s); return; }   // 📝 live captions (1:1 and group calls)
   if(gc){ groupSignal(s); return; }
   if(s.type==="share") $("callScreen").classList.toggle("theysharing",!!s.on);   // they started / stopped sharing their screen
   if(s.type==="decline"){ callOutcome="declined"; stopRinging(); callBlip("decline"); $("callState").textContent="Declined"; setTimeout(endCall,1500); }
@@ -806,3 +808,92 @@ async function showGroupInvite(m){
   try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} if(typeof sfx==="function") sfx("notify");
   toast(voice?"🎧 Group voice call":"📹 Group call",`${nameOf(m.user_id)} started a call in ${roomTitle(m.room)}. Tap to join.`,()=>openGroupCall(voice,m));
 }
+
+/* ================= 📝 LIVE CALL CAPTIONS =================
+   Tap CC and everyone's words show up on screen, with their name. Each phone writes down its OWN voice
+   (the browser's speech-to-text) and sends the words over the call line, so it works in 1:1 and group calls.
+   When anyone in the call has CC on, every phone that can do speech-to-text joins in. Muted = nothing sent.
+   Save the transcript to your phone any time (free). */
+const CC_SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const cc={on:false,rec:null,running:false,wanted:new Map(),log:[],lines:new Map(),seg:0,lastSend:0,askT:null,warned:false,started:0};
+function ccMicOn(){ const t=callStream?.getAudioTracks?.()[0]; return !!t&&t.enabled!==false; }
+function ccWho(uid){ return uid===user?.id?"You":(nameOf(uid)||"Someone"); }
+function ccNeeded(){ const now=Date.now(); for(const [k,at] of cc.wanted) if(now-at>45000) cc.wanted.delete(k); return cc.on||cc.wanted.size>0; }
+function ccStartRec(){
+  if(!CC_SR||cc.running||!(callStream||gc)) return;
+  let r; try{ r=new CC_SR(); }catch(e){ return; }
+  r.continuous=true; r.interimResults=true; r.lang=navigator.language||"en-US"; r.maxAlternatives=1;
+  r.onresult=e=>{
+    if(!ccMicOn()) return;   // muted: your words stay yours
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i], text=(res[0]?.transcript||"").trim(); if(!text) continue;
+      const fin=!!res.isFinal, now=Date.now();
+      if(!fin&&now-cc.lastSend<300) continue;   // don't flood the line with half-words
+      cc.lastSend=now; const id=cc.seg; if(fin) cc.seg++;
+      sendSignal("cap",{t:text.slice(-300),f:fin,id});
+      ccShow(user.id,text,fin,id);
+    }
+  };
+  r.onerror=e=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){
+      cc.running=false; cc.rec=null;
+      if(!cc.warned){ cc.warned=true; callFlash("📝 This phone can't caption your voice during a call. You'll still see everyone else's.",3200); }
+    }
+  };
+  r.onend=()=>{ cc.running=false; cc.rec=null; if(ccNeeded()&&(callStream||gc)&&!cc.warned) setTimeout(ccStartRec,400); };   // it stops by itself after a pause: keep listening
+  try{ r.start(); cc.rec=r; cc.running=true; }catch(e){ cc.running=false; }
+}
+function ccStopRec(){ const r=cc.rec; cc.rec=null; cc.running=false; if(r){ r.onend=null; try{ r.abort(); }catch(e){} } }
+function ccShow(uid,text,fin,id){
+  if(!cc.on) return;
+  const key=uid+":"+id, box=$("ccLines");
+  let line=cc.lines.get(key);
+  if(!line){
+    line=el("div","ccline"); line.append(el("b","",ccWho(uid)),el("span",""));
+    box.append(line); cc.lines.set(key,line);
+    while(box.children.length>3){ const old=box.firstElementChild; for(const [k,v] of cc.lines) if(v===old) cc.lines.delete(k); old.remove(); }
+  }
+  line.lastChild.textContent=text; line.classList.toggle("interim",!fin);
+  clearTimeout(line._t); line._t=setTimeout(()=>{ line.remove(); cc.lines.delete(key); },fin?6000:9000);
+  if(fin){ cc.log.push({at:new Date(),who:ccWho(uid),text}); show($("ccSave"),true); }
+}
+function ccSignal(s){
+  const from=s.from; if(!from||from===user?.id) return;
+  if(s.type==="ccask"){ cc.wanted.set(from,Date.now()); ccStartRec(); return; }
+  if(s.type==="ccoff"){ cc.wanted.delete(from); if(!ccNeeded()) ccStopRec(); return; }
+  if(s.type==="cap"&&typeof s.t==="string") ccShow(from,s.t.slice(0,300),!!s.f,+s.id||0);
+}
+function ccPaint(){ const b=$("callCC"); b.classList.toggle("on",cc.on); b.setAttribute("aria-pressed",String(cc.on)); show($("callCaps"),cc.on); }
+function ccToggle(){
+  cc.on=!cc.on; ccPaint(); clearInterval(cc.askT); cc.askT=null;
+  if(cc.on){
+    if(!cc.started) cc.started=Date.now();
+    sendSignal("ccask"); cc.askT=setInterval(()=>sendSignal("ccask"),20000);   // again every 20s, so people who join later caption too
+    ccStartRec();
+    callFlash(CC_SR?"📝 Captions on":"📝 Captions on. This phone can't caption your own voice, but you'll see everyone else's.",CC_SR?1500:3200);
+  } else {
+    sendSignal("ccoff"); $("ccLines").innerHTML=""; cc.lines.clear();
+    if(!ccNeeded()) ccStopRec();
+  }
+}
+function ccSave(){
+  if(!cc.log.length) return;
+  const t=d=>d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});
+  const head=`NightLane call transcript\n${new Date(cc.started||cc.log[0].at).toLocaleString()}\n\n`;
+  const blob=new Blob([head+cc.log.map(l=>`[${t(l.at)}] ${l.who}: ${l.text}`).join("\n")+"\n"],{type:"text/plain;charset=utf-8"});
+  const d=new Date(), p=n=>String(n).padStart(2,"0");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`NightLane-call-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+function ccEnd(){
+  const had=cc.log.length>0;
+  if(cc.on) sendSignal("ccoff");
+  clearInterval(cc.askT); cc.askT=null; ccStopRec(); cc.on=false; cc.wanted.clear(); cc.lines.clear(); cc.warned=false; $("ccLines").innerHTML="";
+  ccPaint(); show($("ccSave"),false);
+  if(had){ const log=cc.log.slice(), started=cc.started;
+    toast("📝 Call transcript ready","Tap to save it to your phone",()=>{ cc.log=log; cc.started=started; ccSave(); cc.log=[]; }); }
+  cc.log=[]; cc.started=0; cc.seg=0;
+}
+$("callCC").onclick=ccToggle;
+$("ccSave").onclick=e=>{ e.stopPropagation(); ccSave(); };
+$("callCaps").addEventListener("click",e=>e.stopPropagation());   // tapping the captions doesn't hide the buttons

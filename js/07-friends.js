@@ -206,8 +206,14 @@ function paintPersonJoin(uid){
   b.textContent=t.label+(t.typing?" (typing…)":"");
   b.onclick=async()=>{ show($("personSheet"),false); try{ await enterRoom(t.code); }catch(err){ toast("Couldn't open that chat",err.message); } };
 }
+/* 📂 empty profile fields read "NO DATA", like a file someone hasn't filled in yet */
+function noData(node,label,value){
+  node.classList.toggle("nodata",!value);
+  node.textContent=value||`${label} // NO DATA`; show(node,true);
+}
 function paintPersonLinks(links){
-  const box=$("personLinks"); box.innerHTML=""; if(!links) return;
+  const box=$("personLinks"); box.innerHTML="";
+  if(!links||!Object.keys(links).some(k=>CARD_LINKS[k])){ box.append(el("span","plink nodata","LINKS // NO DATA")); return; }
   Object.entries(links).forEach(([k,h])=>{ const d=CARD_LINKS[k]; if(!d) return;
     const text=d.icon+" "+(k==="web"?new URL(h).hostname.replace(/^www\./,""):(k==="discord"?h:"@"+h));
     if(!d.url){ const b=el("button","plink",text); b.type="button"; b.title="Copy Discord username";
@@ -235,20 +241,19 @@ function paintPerson(){
   const uid=personUid, p=cache.get(uid)||{username:"Someone"}, nick=room?members.get(uid)?.nick:null;
   paintFace($("personFace"),p);
   { const card=cardOf(p); paintCardBanner($("personBanner"),card); $("personSheet").classList.toggle("has-card",!!(card&&(card.banner||card.fx||card.stk.length)));
-    $("personPronouns").textContent=card?.pronouns||""; show($("personPronouns"),!!card?.pronouns);
-    $("personRelStatus").textContent=card?.relStatus||""; show($("personRelStatus"),!!card?.relStatus);
+    noData($("personPronouns"),"PRONOUNS",card?.pronouns||"");
+    noData($("personRelStatus"),"RELATIONSHIP",card?.relStatus||"");
     relPartnerOf(uid).then(partner=>{
       if(personUid!==uid||tok!==personPaintTok) return;   // they tapped someone else while we were waiting (or a newer draw took over)
       if(!partner) return;          // no partner: keep the status line as it is
-      $("personRelStatus").textContent=`${card?.relStatus||"💞"} with ${relName(partner)}`;
-      show($("personRelStatus"),true);
+      noData($("personRelStatus"),"RELATIONSHIP",`${card?.relStatus||"💞"} with ${relName(partner)}`);
     });
     paintPersonLinks(card?.links); }
   paintPersonPartner(uid);
   paintPersonSignal(uid);
   paintPersonJoin(uid);
   $("personName").textContent=nick||p.username;
-  { const sl=statusLine(p); $("personStatus").textContent=sl; show($("personStatus"),!!sl); }
+  noData($("personStatus"),"STATUS",statusLine(p)||"");
   $("personSub").textContent=(nick&&nick!==p.username?`@${p.username} · `:"@"+p.username+" · ")+(isBirthdayToday(p.birthday)?"🎂 birthday today! · "+(presenceLine(uid)||""):(presenceLine(uid)||(roomName&&!isDm?`in ${roomName}`:"NightLane")));
   const f=isFriend(uid), back=addedMe(uid);
   $("personTag").textContent = f&&back?"🤝 You're friends": f?"✓ On your friends list": back?"👋 Added you as a friend":"";

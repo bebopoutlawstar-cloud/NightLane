@@ -844,3 +844,9 @@ details.fgroup[open] > summary.fsec::after{content:" ▾"}
 .pwwrap .field{padding-right:52px}
 .pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;background:none;border:none;font-size:20px;line-height:1;cursor:pointer;opacity:.6;padding:0}
 .pweye[aria-pressed="true"]{opacity:1}
+
+/* 📂 NO DATA: an empty profile field, shown like a blank record in a hacked file */
+.nodata{background:rgba(7,4,26,.55)!important;color:var(--muted)!important;border:1px dashed rgba(169,163,214,.55)!important;border-left-width:1px!important;font-family:var(--tech)!important;font-size:10px!important;font-weight:700!important;letter-spacing:2px!important;padding:3px 9px 2px!important;text-transform:uppercase;animation:ndflick 7s steps(1) infinite}
+p.statusline.nodata{align-self:center;width:auto}
+@keyframes ndflick{0%,92%,100%{opacity:.85;transform:skewX(-8deg)}93%{opacity:.35;transform:skewX(-8deg) translateX(2px)}95%{opacity:.85;transform:skewX(-8deg) translateX(-1px)}}
+@media (prefers-reduced-motion:reduce){.nodata{animation:none}}

@@ -561,6 +561,7 @@ $("bondsClose").onclick=()=>show($("bondsSheet"),false);
 
 const CHANGELOG=[
   
+    {v:"2026.12.29b", title:"Live call captions + NO DATA 📝", items:["📝 Live captions in calls: tap CC and everyone's words show up on screen with their name. Works in voice, video and group calls. Muted? Nothing gets captioned.","💾 Save the call transcript to your phone (free): tap SAVE in the captions box, or the pop-up when the call ends.","📂 Profiles now show NO DATA for anything someone hasn't filled in yet (pronouns, status, relationship, links)."]},
     {v:"2026.12.29a", title:"Full screen cards + show password 🎬", items:["🎬 Tap a shared movie, show, game or book card in chat to see it full screen: big cover, rating, their note, and Add to my backlog.","👁 Tap the eye in any password box to show what you typed, and tap again to hide it."]},
     {v:"2026.11.12a", title:"Every link gets a card 🔗", items:["🔗 Links to private Google Docs, Sheets, Slides, Drive, Canva, Notion and other sites that hide their title now get a NightLane link card too (like 📄 Google Doc), instead of just plain text."]},
     {v:"2026.11.10a", title:"Link fix 🔗", items:["🔗 Messages with a link and its preview card no longer spill off the side of the screen on smaller phones."]},
