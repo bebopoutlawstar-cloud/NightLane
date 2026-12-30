@@ -561,6 +561,7 @@ $("bondsClose").onclick=()=>show($("bondsSheet"),false);
 
 const CHANGELOG=[
   
+    {v:"2026.12.29a", title:"Full screen cards + show password 🎬", items:["🎬 Tap a shared movie, show, game or book card in chat to see it full screen: big cover, rating, their note, and Add to my backlog.","👁 Tap the eye in any password box to show what you typed, and tap again to hide it."]},
     {v:"2026.11.12a", title:"Every link gets a card 🔗", items:["🔗 Links to private Google Docs, Sheets, Slides, Drive, Canva, Notion and other sites that hide their title now get a NightLane link card too (like 📄 Google Doc), instead of just plain text."]},
     {v:"2026.11.10a", title:"Link fix 🔗", items:["🔗 Messages with a link and its preview card no longer spill off the side of the screen on smaller phones."]},
     {v:"2026.11.02d", title:"Easier video saving 💾", items:["💾 Videos in chats now have a Save video button right underneath, so you don't have to hunt for it."]},

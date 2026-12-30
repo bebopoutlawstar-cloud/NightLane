@@ -1056,8 +1056,31 @@ function backlogMsgCard(m){
     if(myBl===null) loadMyBacklog().then(()=>{ const nb=blAddToMineButton(src); btn.replaceWith(nb); btn=nb; });
     let btn=blAddToMineButton(src); mid.append(btn);
   }
-  box.append(mid); return box;
+  box.append(mid);
+  box.onclick=e=>{ if(e.target.closest("button")) return; e.stopPropagation(); openBlView(m); };   // tap the card: full screen
+  return box;
 }
+/* 🎬 a shared movie / show / game / book card, full screen */
+function openBlView(m){
+  const c=m.card, body=$("blViewBody"); body.innerHTML="";
+  const type=BL_TYPE_LABEL[c.type] ? c.type : "game", img=safeImg(c.image);
+  if(img){ const i=document.createElement("img"); i.src=img; i.alt=String(c.title); if(type==="game") i.className="wide"; i.onerror=()=>i.remove(); body.append(i); }
+  body.append(el("div","bleye",`${blIcon(type)} ${BL_TYPE_LABEL[type].toUpperCase()} · ${(BL_STATUS[c.status]||"Planned").toUpperCase()}`));
+  body.append(el("div","blname",String(c.title).slice(0,160)));
+  const meta=[c.platform?String(c.platform).slice(0,40):null, c.status!=="planned"?blProgressText({type,status:c.status,progress:+c.progress||0,total:c.total||null}):null].filter(Boolean).join(" · ");
+  if(meta) body.append(el("div","blprog",meta));
+  if(+c.rating>0) body.append(blStars(Math.min(5,+c.rating),null));
+  if(typeof c.note==="string"&&c.note.trim()) body.append(el("div","blvnote",c.note.slice(0,600)));
+  body.append(el("div","blvby",`Shared by ${nameOf(m.user_id)}`));
+  if(m.user_id!==user.id){
+    const src={type,title:String(c.title),image:img,platform:c.platform,total:c.total,source_id:typeof c.src==="string"?c.src:null};
+    let btn=blAddToMineButton(src); body.append(btn);
+    if(myBl===null) loadMyBacklog().then(()=>{ const nb=blAddToMineButton(src); btn.replaceWith(nb); btn=nb; });
+  }
+  show($("blView")); $("blView").scrollTop=0;
+}
+$("blViewClose").onclick=()=>show($("blView"),false);
+$("blView").addEventListener("click",e=>{ if(e.target.id==="blView"||e.target.id==="blViewBody") show($("blView"),false); });   // tap the empty space to close
 
 $("openBacklog").onclick=()=>{ show($("profile"),false); openBacklog(user.id); };
 $("personBacklog").onclick=()=>{ const uid=personUid; show($("personSheet"),false); openBacklog(uid); };

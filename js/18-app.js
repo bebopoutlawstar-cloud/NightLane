@@ -66,7 +66,7 @@ feed.addEventListener("click",e=>{
 /* ================= BACK BUTTON (Android / browser back) ================= */
 // Each chat or sheet you open adds a history step, so Back closes the top one instead of leaving the app.
 (function(){
-  const LAYERS=["cropSheet","chat","profile","roomSheet","msgMenu","themeSheet","pollSheet","installSheet","gameSheet","personSheet","summarySheet","calSheet","searchSheet","lightbox","habitsSheet","quizSheet","slSheet","newsSheet","backlogSheet","blShareSheet","forgotSheet","rcSheet","rulesSheet","cheatSheet","arcanaSheet","editSheet","gifPreview","blNoteSheet"];
+  const LAYERS=["blView","cropSheet","chat","profile","roomSheet","msgMenu","themeSheet","pollSheet","installSheet","gameSheet","personSheet","summarySheet","calSheet","searchSheet","lightbox","habitsSheet","quizSheet","slSheet","newsSheet","backlogSheet","blShareSheet","forgotSheet","rcSheet","rulesSheet","cheatSheet","arcanaSheet","editSheet","gifPreview","blNoteSheet"];
   const stack=[], waiting=[]; let popping=false, ignorePops=0, pendingBack=0, flushQueued=false;
   /* Android Chrome skips history steps a page adds without a tap first. So when a chat opens on its own
      (from a notification or an Owl "your turn" ping), Back used to skip it and close the whole app.

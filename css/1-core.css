@@ -838,3 +838,9 @@ details.fgroup[open] > summary.fsec::after{content:" ▾"}
 .slowstart{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1001;width:min(92vw,440px);display:flex;align-items:center;gap:12px;padding:12px 14px;background:#120a33;border:2px solid var(--cyan);box-shadow:4px 4px 0 var(--mag);text-align:left}
 .slowstart .ss-text{display:grid;gap:2px;flex:1;min-width:0}.slowstart b{color:var(--cyan)}.slowstart small{color:var(--muted);font-size:13px}
 .slowstart .ss-again{flex:none;padding:10px 14px;font-size:15px}
+
+/* 👁 show / hide password */
+.pwwrap{position:relative}
+.pwwrap .field{padding-right:52px}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;background:none;border:none;font-size:20px;line-height:1;cursor:pointer;opacity:.6;padding:0}
+.pweye[aria-pressed="true"]{opacity:1}

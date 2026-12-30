@@ -1284,6 +1284,17 @@ async function refreshMe(){
 }
 
 /* ================= AUTH ================= */
+/* 👁 show / hide password: the eye next to every password box */
+function pwHide(btn){ const input=btn.previousElementSibling; input.type="password"; btn.setAttribute("aria-pressed","false"); btn.setAttribute("aria-label","Show password"); btn.textContent="👁"; }
+document.querySelectorAll(".pweye").forEach(btn=>{
+  btn.onclick=()=>{
+    const input=btn.previousElementSibling, showing=input.type==="text";
+    if(showing){ pwHide(btn); return; }
+    input.type="text"; btn.setAttribute("aria-pressed","true"); btn.setAttribute("aria-label","Hide password"); btn.textContent="🙈";
+    input.focus();
+  };
+});
+const pwHideAll=()=>document.querySelectorAll(".pweye").forEach(pwHide);
 function hideSplash(){
   const s=$("splash"); if(!s||s.classList.contains("gone")) return;
   s.classList.add("gone");
@@ -1385,7 +1396,7 @@ function setMode(m){
 $("tabIn").onclick=()=>setMode("in"); $("tabUp").onclick=()=>setMode("up");
 
 $("authCard").addEventListener("submit",async e=>{
-  e.preventDefault();
+  e.preventDefault(); pwHideAll();   // never leave a password showing once you log in
   const email=$("email").value.trim(), pass=$("pass").value, uname=$("uname").value.trim();
   if(mode==="up" && !/^[A-Za-z0-9_]{3,20}$/.test(uname)) return say("authMsg","Username needs 3–20 letters, numbers, or underscores.",true);
   if(mode==="up"||email.includes("@")){ if(!/^\S+@\S+\.\S+$/.test(email)) return say("authMsg","Enter a valid email.",true); }
