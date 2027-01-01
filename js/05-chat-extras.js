@@ -448,3 +448,24 @@ $("notifBtn").onclick=async()=>{
 };
 
 
+
+/* 🔗 Android app: links used to open in a separate browser, so Back dropped you on the home screen.
+   Now a link opens on top of NightLane (the app's own browser bar) and Back brings you straight
+   back to the chat you were in. Phones and computers outside the Android app are unchanged. */
+try{ if(document.referrer.startsWith("android-app://")) sessionStorage.setItem("nl-twa","1"); }catch(e){}
+function inAndroidApp(){
+  if(!/Android/i.test(navigator.userAgent)) return false;
+  try{ if(sessionStorage.getItem("nl-twa")==="1") return true; }catch(e){}
+  return typeof isStandalone==="function"&&isStandalone();
+}
+document.addEventListener("click",e=>{
+  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey) return;
+  const a=e.target.closest?.("a[href]"); if(!a||a.target!=="_blank"||a.hasAttribute("download")||a.classList.contains("pdfcard")) return;
+  if(!inAndroidApp()) return;
+  let u; try{ u=new URL(a.href,location.href); }catch(err){ return; }
+  if(!/^https?:$/.test(u.protocol)||u.origin===location.origin||/\.supabase\.co$/.test(u.hostname)) return;
+  e.preventDefault(); e.stopPropagation();
+  try{ if(room) sessionStorage.setItem("nl-return",JSON.stringify({room,at:Date.now()})); }catch(err){}
+  location.href=u.href;
+},true);   // capture: runs before cards that stop the tap from reaching the chat
+addEventListener("pageshow",e=>{ if(e.persisted){ try{ sessionStorage.removeItem("nl-return"); }catch(err){} } });   // came back with the chat still open: nothing to restore

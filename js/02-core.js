@@ -1376,6 +1376,9 @@ async function handleAuth(u){
   if(linked==="@reports"){ linked=null; pendingOpenReports=true; history.replaceState(null,"",location.pathname); }
   if(joinCode||linked) history.replaceState(null,"",location.pathname);
   try{ const pf=JSON.parse(LS.get("nl-pending-friend")||"null"); LS.remove("nl-pending-friend"); if(pf&&Date.now()-pf.at<3*864e5&&!q.get("friend")) setTimeout(()=>handleFriendInvite(pf.t),600); }catch(e){}
+  if(!joinCode&&!linked){   // back from a link you opened in the Android app: reopen the chat you were in
+    try{ const r=JSON.parse(sessionStorage.getItem("nl-return")||"null"); sessionStorage.removeItem("nl-return"); if(r?.room&&Date.now()-r.at<30*60e3) linked=r.room; }catch(e){}
+  }
   if(!joinCode&&!linked){
     try{ const p=JSON.parse(LS.get("nl-pending-join")||"null");
       if(p&&Date.now()-p.at<3*864e5){ joinCode=p.code; joinToken=p.t; } }catch(e){}
