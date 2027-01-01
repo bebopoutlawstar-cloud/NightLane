@@ -850,3 +850,7 @@ details.fgroup[open] > summary.fsec::after{content:" ▾"}
 p.statusline.nodata{align-self:center;width:auto}
 @keyframes ndflick{0%,92%,100%{opacity:.85;transform:skewX(-8deg)}93%{opacity:.35;transform:skewX(-8deg) translateX(2px)}95%{opacity:.85;transform:skewX(-8deg) translateX(-1px)}}
 @media (prefers-reduced-motion:reduce){.nodata{animation:none}}
+
+/* 📲 "this link opens another app" tip */
+.grabsteps{margin:0 0 4px;padding:0}
+#grabSheet h2{font-size:22px}

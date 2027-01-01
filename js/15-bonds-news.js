@@ -561,6 +561,7 @@ $("bondsClose").onclick=()=>show($("bondsSheet"),false);
 
 const CHANGELOG=[
   
+    {v:"2026.12.31b", title:"Links that open other apps 📲", items:["📲 Android app: the first time you tap an X, Instagram, TikTok, YouTube (and similar) link, NightLane shows the one phone setting that keeps those links inside NightLane, so Back brings you back to your chat."]},
     {v:"2026.12.31a", title:"Back to the chat 🔙", items:["🔙 Android app: links now open on top of NightLane, and Back takes you straight back to the chat you were in (it used to drop you on the home screen)."]},
     {v:"2026.12.29b", title:"Live call captions + NO DATA 📝", items:["📝 Live captions in calls: tap CC and everyone's words show up on screen with their name. Works in voice, video and group calls. Muted? Nothing gets captioned.","💾 Save the call transcript to your phone (free): tap SAVE in the captions box, or the pop-up when the call ends.","📂 Profiles now show NO DATA for anything someone hasn't filled in yet (pronouns, status, relationship, links)."]},
     {v:"2026.12.29a", title:"Full screen cards + show password 🎬", items:["🎬 Tap a shared movie, show, game or book card in chat to see it full screen: big cover, rating, their note, and Add to my backlog.","👁 Tap the eye in any password box to show what you typed, and tap again to hide it."]},

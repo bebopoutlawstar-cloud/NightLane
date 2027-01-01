@@ -358,7 +358,7 @@ function lbZoomAt(z,cx,cy,ease){   // zoom to z, keeping the screen point (cx,cy
 ["profile","roomSheet","msgMenu","pollSheet","summarySheet","calSheet","searchSheet","backlogSheet","blShareSheet","forgotSheet","rcSheet"].forEach(id=>$(id).addEventListener("click",e=>{ if(e.target.id===id) show($(id),false); }));
 addEventListener("keydown",e=>{
   if(e.key==="Escape") closeTray();
-  if(e.key==="Escape") ["micHelp","lightbox","blView","profile","roomSheet","msgMenu","pollSheet","tray","themeSheet","gameSheet","personSheet","summarySheet","calSheet","searchSheet","installSheet","habitsSheet","quizSheet","slSheet","newsSheet","backlogSheet","blShareSheet","recover","forgotSheet","rcSheet","rulesSheet","cheatSheet","arcanaSheet"].forEach(id=>{ const n=$(id); if(n) show(n,false); });
+  if(e.key==="Escape") ["micHelp","lightbox","blView","grabSheet","profile","roomSheet","msgMenu","pollSheet","tray","themeSheet","gameSheet","personSheet","summarySheet","calSheet","searchSheet","installSheet","habitsSheet","quizSheet","slSheet","newsSheet","backlogSheet","blShareSheet","recover","forgotSheet","rcSheet","rulesSheet","cheatSheet","arcanaSheet"].forEach(id=>{ const n=$(id); if(n) show(n,false); });
   if(!$("lightbox").classList.contains("hidden")&&lbAlbum){ if(e.key==="ArrowLeft") lbStep(-1); if(e.key==="ArrowRight") lbStep(1); }
 });
 
@@ -465,7 +465,34 @@ document.addEventListener("click",e=>{
   let u; try{ u=new URL(a.href,location.href); }catch(err){ return; }
   if(!/^https?:$/.test(u.protocol)||u.origin===location.origin||/\.supabase\.co$/.test(u.hostname)) return;
   e.preventDefault(); e.stopPropagation();
+  const grabber=appGrabber(u.hostname);
+  if(grabber&&!grabTipSeen(grabber)){ showGrabTip(grabber,u.href); return; }   // first time: explain, then open
+  openOverApp(u.href);
+},true);
+function openOverApp(href){
   try{ if(room) sessionStorage.setItem("nl-return",JSON.stringify({room,at:Date.now()})); }catch(err){}
-  location.href=u.href;
-},true);   // capture: runs before cards that stop the tap from reaching the chat
+  location.href=href;
+}
+/* 📲 some links get grabbed by another app on the phone (X, Instagram, TikTok…). That app opens on its own,
+   and its Back button goes to the home screen, not NightLane. The first time you tap one of those links,
+   NightLane explains how to keep them inside NightLane (one switch in the phone's settings). */
+const APP_GRABBERS=[
+  [/(^|\.)(x|twitter)\.com$/,"X"],[/(^|\.)instagram\.com$/,"Instagram"],[/(^|\.)tiktok\.com$/,"TikTok"],
+  [/(^|\.)(youtube\.com|youtu\.be)$/,"YouTube"],[/(^|\.)(facebook\.com|fb\.watch)$/,"Facebook"],[/(^|\.)reddit\.com$/,"Reddit"],
+  [/(^|\.)threads\.(net|com)$/,"Threads"],[/(^|\.)(spotify\.com|spotify\.link)$/,"Spotify"],[/(^|\.)twitch\.tv$/,"Twitch"],
+  [/(^|\.)(discord\.com|discord\.gg)$/,"Discord"],[/(^|\.)snapchat\.com$/,"Snapchat"],[/(^|\.)pinterest\.\w+$/,"Pinterest"]
+];
+function appGrabber(host){ const hit=APP_GRABBERS.find(([re])=>re.test(host)); return hit?hit[1]:null; }
+function grabTipSeen(app){ try{ return (JSON.parse(LS.get("nl-grab-tips")||"[]")).includes(app); }catch(e){ return true; } }
+function markGrabTip(app){ try{ const s=new Set(JSON.parse(LS.get("nl-grab-tips")||"[]")); s.add(app); LS.set("nl-grab-tips",JSON.stringify([...s])); }catch(e){} }
+function showGrabTip(app,href){
+  $("grabTitle").textContent=`📲 This link opens the ${app} app`;
+  $("grabText").textContent=`If ${app} is on your phone, it opens on its own, and pressing Back there takes you to your home screen instead of back to this chat.`;
+  $("grabSteps").innerHTML="";
+  [`Open your phone's Settings → Apps → ${app}`,"Tap Set as default (or Open by default)","Turn off Open supported links"].forEach(t=>$("grabSteps").append(el("li","",t)));
+  $("grabAfter").textContent=`After that, ${app} links open right here on top of NightLane, and Back brings you straight back.`;
+  $("grabOpen").onclick=()=>{ markGrabTip(app); show($("grabSheet"),false); openOverApp(href); };
+  $("grabClose").onclick=()=>{ markGrabTip(app); show($("grabSheet"),false); };
+  show($("grabSheet"));
+}   // capture: runs before cards that stop the tap from reaching the chat
 addEventListener("pageshow",e=>{ if(e.persisted){ try{ sessionStorage.removeItem("nl-return"); }catch(err){} } });   // came back with the chat still open: nothing to restore
